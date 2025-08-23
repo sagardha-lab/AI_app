@@ -1,94 +1,74 @@
-ONE STOP SHOP - AI-Powered Assistant
-Welcome to ONE STOP SHOP! This is a web application that acts as an intelligent assistant to help you manage your tasks. It features a voice-activated AI named Riya who can create stories, summarize your workload, and interact with you in a conversational way.
+import requests
+from requests.auth import HTTPBasicAuth
+import json
 
-This project is built with a modern tech stack:
+# Jira Cloud base URL (change this to your Jira instance)
+JIRA_URL = "https://sagardhakad.atlassian.net"
 
-Frontend: React (with Tailwind CSS for styling)
+# Your Jira email + API token
+EMAIL = "sagardhakad1.nmims@gmail.com"
+API_TOKEN = "ATATT3xFfGF0daWRlHrrN14QUh_43V_gBhK5urCH3NsvuovmOyryp_KqiJBX-tY3I3O1Wu-TyG1akVU47--8-79j1hGsdUONqbUcJBEMZ5ScOu6ObnNDs8ZPoOQZ-Sw7robuQ2Syd_AgYGn7MCXw8Vg5MTm2t4msPJWdcWGjRtIrAP5_7j_WqqI=84EBBD1C"
 
-Backend: Python (with the FastAPI framework)
+auth = HTTPBasicAuth(EMAIL, API_TOKEN)
+headers = {
+    "Accept": "application/json",
+    "Content-Type": "application/json"
+}
 
-🚀 Prerequisites
-Before you begin, ensure you have the following software installed on your computer:
+# --- 1. Create a Jira Story ---
+def create_story(project_key, summary, description):
+    url = f"{JIRA_URL}/rest/api/3/issue"
+    print(url)
+    payload = json.dumps({
+        "fields": {
+            "project": { "key": project_key },
+            "summary": summary,
+            "description":  {"type": "doc",
+                             "version": 1,
+                             "content": [
+                                {
+                                  "type": "paragraph",
+                                  "content": [
+                                    { "type": "text", "text": "This is my story" }
+                                  ]
+                                }
+                              ]},
+             "issuetype": { "name": "Story" }
+            }
+            })
+    response = requests.post(url, headers=headers, auth=auth, data=payload)
+    if response.status_code == 201:
+        print("Story created:", response.json()["key"])
+    else:
+        print("Failed to create story:", response.status_code, response.text)
 
-Node.js and npm: Required to run the React frontend. You can download it from the official Node.js website.
+# --- 2. Search Jira Stories by text ---
+def sprint_id():
+    url = f"{JIRA_URL}/rest/agile/1.0/board/1/sprint"
+    #params = {"jql": jql, "maxResults": 5}
+    response = requests.get(url, headers=headers, auth=auth)
+    print(response.json())
+    if response.status_code == 200:
+        issues = response.json()["values"]
+        print(issues)
+        #for issue in issues:
+        #    print(issue["key"], "-", issue["fields"]["summary"])
+    else:
+        print("Search failed:", response.status_code, response.text)
 
-Python: Required to run the FastAPI backend. You can download it from the official Python website.
-
-⚙️ Project Configuration
-Follow these steps to set up and run the application on your local machine.
-
-Step 1: Set Up the Project Folder
-Download the Code: Make sure you have the project files. You should have:
-
-A main.py file for the backend.
-
-A frontend folder containing the React application, including the App.js, index.css, and App.css files.
-
-Organize Your Folder: Create a main project folder called app. Place the main.py file inside it. Then, place the entire frontend folder inside the app folder.
-
-Your folder structure should look like this:
-
-app/
-├── frontend/
-│   ├── public/
-│   ├── src/
-│   │   ├── App.css
-│   │   ├── App.js
-│   │   └── index.css
-│   └── package.json
-└── main.py
-
-Step 2: Start the Backend Server (FastAPI)
-The backend is the engine of your application.
-
-Open a Terminal: Open a new terminal or command prompt.
-
-Navigate to Project Directory: Use the cd command to move into your main project folder.
-
-cd path/to/your/app
-
-Install Python Dependencies: Run the following command to install the necessary libraries for the backend.
-
-pip install "fastapi[all]" uvicorn python-jose[cryptography] passlib[bcrypt]
-
-Run the Backend Server: Start the server using this command.
-
-uvicorn main:app --reload
-
-You should see a message confirming that the server is running on http://127.0.0.1:8000.
-
-✅ Keep this terminal window open! The backend must remain running for the application to work.
-
-Step 3: Start the Frontend Application (React)
-The frontend is the user interface that you see and interact with in your browser.
-
-Open a NEW Terminal: It is crucial to open a second, separate terminal window. Do not close the one running the backend.
-
-Navigate to Frontend Directory: In the new terminal, navigate into the frontend subfolder.
-
-cd path/to/your/app/frontend
-
-Install Node.js Dependencies: If you haven't already, run this command to install all the packages required for the React app. This step is only needed the first time or after a clean setup.
-
-npm install
-
-This may take a few minutes.
-
-Run the Frontend App: Start the application with this command.
-
-npm start
-
-This will automatically open a new tab in your default web browser, pointing to http://localhost:3000.
-
-▶️ How to Use the Application
-Your browser should now display the "ONE STOP SHOP" login screen.
-
-Use the following test credentials to sign in:
-
-Email: test@onestop.shop
-
-Password: password123
-
-Once logged in, you can interact with the AI assistant, Riya, by clicking the avatar icon and saying "Hi Riya".
-
-Enjoy your AI-powered assistant!
+def search_stories(query_text):
+    jql = f'text ~ "{query_text}" ORDER BY created DESC'
+    url = f"{JIRA_URL}/rest/api/3/search"
+    print(url)
+    params = {"jql": jql, "maxResults": 5}
+    response = requests.get(url, headers=headers, auth=auth, params=params)
+    if response.status_code == 200:
+        issues = response.json()["issues"]
+        for issue in issues:
+            print(issue["key"], "-", issue["fields"]["summary"])
+    else:
+        print("Search failed:", response.status_code, response.text)
+# Example usage:
+create_story("SCRUM", "Chatbot created story3", "This story was auto-created by chatbot.")
+#search_stories("DB")
+#sprint_id()
