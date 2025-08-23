@@ -1,0 +1,92 @@
+auth = HTTPBasicAuth(EMAIL, API_TOKEN)
+headers = {
+    "Accept": "application/json",
+    "Content-Type": "application/json"
+}
+
+
+
+1) search API end point with text in summary:
+end_point -> https://sagardhakad.atlassian.net/rest/api/3/search
+
+sample function
+def search_stories(query_text):
+    jql = f'text ~ "{query_text}" ORDER BY created DESC'
+    url = f"{JIRA_URL}/rest/api/3/search"
+    print(url)
+    params = {"jql": jql, "maxResults": 5}
+    response = requests.get(url, headers=headers, auth=auth, params=params)
+    if response.status_code == 200:
+        issues = response.json()["issues"]
+        for issue in issues:
+            print(issue["key"], "-", issue["fields"]["summary"])
+    else:
+        print("Search failed:", response.status_code, response.text)
+		
+
+}
+
+
+2)  to search stories of specific status
+##search API end point with text in summary:
+end_point -> https://sagardhakad.atlassian.net/rest/api/3/search
+
+sample function
+def search_stories(query_text):
+    jql = 'project = "SCRUM" AND issuetype = Story AND status = "In Progress"'
+    url = https://sagardhakad.atlassian.net/rest/api/3/search
+    print(url)
+    params = {"jql": jql, "maxResults": 5}
+    response = requests.get(url, headers=headers, auth=auth, params=params)
+    if response.status_code == 200:
+        issues = response.json()["issues"]
+        for issue in issues:
+            print(issue["key"], "-", issue["fields"]["summary"])
+    else:
+        print("Search failed:", response.status_code, response.text)
+
+
+
+
+
+
+3)  create Jira story API end point
+end_point -> https://sagardhakad.atlassian.net/rest/api/3/issue
+
+sample function
+def create_story(project_key, summary, description):
+    url = f"{JIRA_URL}/rest/api/3/issue"
+    print(url)
+    payload = json.dumps({
+        "fields": {
+            "project": { "key": project_key },
+            "summary": summary,
+            "description":  {"type": "doc",
+                             "version": 1,
+                             "content": [
+                                {
+                                  "type": "paragraph",
+                                  "content": [
+                                    { "type": "text", "text": "This is my story" }
+                                  ]
+                                }
+                              ]},
+             "issuetype": { "name": "Story" }
+            }
+            })
+    response = requests.post(url, headers=headers, auth=auth, data=payload)
+    if response.status_code == 201:
+        print("Story created:", response.json()["key"])
+    else:
+        print("Failed to create story:", response.status_code, response.text)
+		
+function call:
+create_story("SCRUM", "Chatbot created story3", "This story was auto-created by chatbot.")
+
+
+
+4)  get Specific Sprint details
+end_point -> https://sagardhakad.atlassian.net/rest/agile/1.0/sprint/{sprintId} -> get API
+
+our Sprint IDs:
+sprint_ids = [1, 34, 35, 36, 37, 38]
